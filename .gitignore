@@ -1,0 +1,11 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Environment files
+.env
+.env.*
+
+# OS files
+.DS_Store

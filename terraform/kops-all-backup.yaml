@@ -1,0 +1,156 @@
+apiVersion: kops.k8s.io/v1alpha2
+kind: Cluster
+metadata:
+  creationTimestamp: "2026-06-26T23:58:49Z"
+  generation: 1
+  name: k8s.novaracloud.online
+spec:
+  api:
+    loadBalancer:
+      class: Classic
+      type: Public
+  authorization:
+    rbac: {}
+  channel: stable
+  cloudProvider: aws
+  configBase: s3://novara-capstone-kops-state-chianthony66/k8s.novaracloud.online
+  dnsZone: novaracloud.online
+  etcdClusters:
+  - cpuRequest: 200m
+    etcdMembers:
+    - encryptedVolume: true
+      instanceGroup: control-plane-us-east-1a
+      name: a
+    manager:
+      backupRetentionDays: 90
+    memoryRequest: 100Mi
+    name: main
+  - cpuRequest: 100m
+    etcdMembers:
+    - encryptedVolume: true
+      instanceGroup: control-plane-us-east-1a
+      name: a
+    manager:
+      backupRetentionDays: 90
+    memoryRequest: 100Mi
+    name: events
+  iam:
+    allowContainerRegistry: true
+    legacy: false
+  kubelet:
+    anonymousAuth: false
+  kubernetesApiAccess:
+  - 0.0.0.0/0
+  - ::/0
+  kubernetesVersion: 1.34.9
+  masterPublicName: api.k8s.novaracloud.online
+  networkCIDR: 10.0.0.0/16
+  networkID: vpc-0160be7f31c907184
+  networking:
+    calico: {}
+  nonMasqueradeCIDR: 100.64.0.0/10
+  sshAccess:
+  - 0.0.0.0/0
+  - ::/0
+  subnets:
+  - cidr: 10.0.64.0/18
+    name: us-east-1a
+    type: Private
+    zone: us-east-1a
+  - cidr: 10.0.128.0/18
+    name: us-east-1b
+    type: Private
+    zone: us-east-1b
+  - cidr: 10.0.192.0/18
+    name: us-east-1c
+    type: Private
+    zone: us-east-1c
+  - cidr: 10.0.0.0/21
+    name: utility-us-east-1a
+    type: Utility
+    zone: us-east-1a
+  - cidr: 10.0.8.0/21
+    name: utility-us-east-1b
+    type: Utility
+    zone: us-east-1b
+  - cidr: 10.0.16.0/21
+    name: utility-us-east-1c
+    type: Utility
+    zone: us-east-1c
+  topology:
+    dns:
+      type: Public
+
+---
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  creationTimestamp: "2026-06-26T23:58:53Z"
+  labels:
+    kops.k8s.io/cluster: k8s.novaracloud.online
+  name: control-plane-us-east-1a
+spec:
+  image: 099720109477/ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20260610
+  machineType: t3.micro
+  maxSize: 1
+  minSize: 1
+  role: Master
+  subnets:
+  - us-east-1a
+
+---
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  creationTimestamp: "2026-06-26T23:58:53Z"
+  labels:
+    kops.k8s.io/cluster: k8s.novaracloud.online
+  name: nodes-us-east-1a
+spec:
+  image: 099720109477/ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20260610
+  machineType: t3.micro
+  maxSize: 1
+  minSize: 1
+  role: Node
+  subnets:
+  - us-east-1a
+
+---
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  creationTimestamp: "2026-06-26T23:58:54Z"
+  generation: 1
+  labels:
+    kops.k8s.io/cluster: k8s.novaracloud.online
+  name: nodes-us-east-1b
+spec:
+  image: 099720109477/ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20260610
+  machineType: t3.micro
+  maxSize: 0
+  minSize: 0
+  role: Node
+  subnets:
+  - us-east-1b
+
+---
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  creationTimestamp: "2026-06-26T23:58:55Z"
+  generation: 1
+  labels:
+    kops.k8s.io/cluster: k8s.novaracloud.online
+  name: nodes-us-east-1c
+spec:
+  image: 099720109477/ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20260610
+  machineType: t3.micro
+  maxSize: 0
+  minSize: 0
+  role: Node
+  subnets:
+  - us-east-1c

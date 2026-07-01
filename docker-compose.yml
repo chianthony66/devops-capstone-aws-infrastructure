@@ -1,0 +1,37 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: taskapp-postgres
+    environment:
+      POSTGRES_DB: taskapp
+      POSTGRES_USER: taskapp_user
+      POSTGRES_PASSWORD: taskapp_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    image: taskapp-backend:v1
+    container_name: taskapp-backend
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: taskapp
+      DATABASE_USER: taskapp_user
+      DATABASE_PASSWORD: taskapp_password
+      SECRET_KEY: dev-secret-key
+    ports:
+      - "5000:5000"
+
+  frontend:
+    image: taskapp-frontend:v1
+    container_name: taskapp-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:

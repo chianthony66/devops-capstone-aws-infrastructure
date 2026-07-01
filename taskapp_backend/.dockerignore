@@ -1,25 +1,27 @@
-# Python
+# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
+
+# Virtual environments
 env/
 venv/
 ENV/
 .venv/
+
+# Python packaging
 *.egg-info/
+
+# Test artifacts
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Environment (security!)
+# Environment files
 .env
 .env.local
-.env.production
-.env.example
 
-# IDE
+# IDE files
 .vscode/
 .idea/
 *.swp
@@ -29,24 +31,10 @@ htmlcov/
 .git/
 .gitignore
 
-# Docker
-Dockerfile
-.dockerignore
-docker-compose*.yml
-
-# Tests
-tests/
-.pytest_cache/
-.coverage
-
-# Documentation
-README.md
-*.md
-
 # CI/CD
 .github/
 
-# Local development
+# Local database files
 *.sqlite
 *.sqlite3
 instance/
