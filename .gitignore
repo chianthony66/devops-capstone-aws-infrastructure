@@ -15,3 +15,12 @@
 terraform/.terraform/
 terraform/terraform.tfstate
 terraform/terraform.tfstate.backup
+# Sensitive files
+*.pem
+*.key
+kubeconfig
+kube_env.yaml
+
+# Terraform
+terraform/kops-all-backup.yaml
+terraform/cluster-backup.yaml

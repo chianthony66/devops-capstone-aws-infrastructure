@@ -1,270 +1,222 @@
-# 🎓 **CAPSTONE PROJECT: Cloud-Native TaskApp Deployment**
-## **Production Infrastructure Challenge**
+# DevOps Capstone Project — Cloud-Native TaskApp Deployment on AWS
+
+**Author:** Anthony Chidi
+**Program:** TS Academy DevOps Engineering 2026
+**GitHub:** https://github.com/chianthony66/devops-capstone-aws-infrastructure
 
 ---
 
-## **THE CHALLENGE**
+## Live Application
 
-You have successfully containerized TaskApp (React frontend, Flask backend, PostgreSQL) and deployed it locally using Minikube. Now you must migrate this application to **production-grade AWS infrastructure** using **Kops** (Kubernetes Operations) for cluster management and **Terraform** for infrastructure provisioning.
-
-**Your mission**: Design, build, and deploy a highly available, secure, and scalable Kubernetes cluster on AWS that hosts TaskApp with zero single points of failure, automated SSL/TLS, and Infrastructure as Code practices.
-
-**Domain**: You must use your own registered domain (any registrar).
-
-**Duration**: 3 weeks | **Team Size**: 1 student
+| Endpoint | URL |
+|----------|-----|
+| Frontend | https://taskapp.novaracloud.online |
+| Backend API | https://api.novaracloud.online |
+| API Health | https://api.novaracloud.online/api/health |
 
 ---
 
-## **LEARNING OBJECTIVES**
+## Project Summary
 
-Upon completion, you will demonstrate mastery of:
+This capstone project demonstrates the design, provisioning, and deployment of a production-grade cloud-native infrastructure on AWS. The application is a full-stack Task Management system (React frontend, Flask backend, PostgreSQL database) deployed on a Kubernetes cluster managed by kOps, with Terraform handling all AWS infrastructure provisioning.
 
-1. **Cloud Architecture Design** - Designing fault-tolerant systems across multiple availability zones
-2. **Infrastructure as Code** - Immutable, version-controlled infrastructure using Terraform
-3. **Kubernetes Operations** - Production cluster lifecycle management with Kops
-4. **Cloud-Native Security** - Private networks, encrypted storage, secret management, and least-privilege access
-5. **Domain & Traffic Management** - DNS delegation, SSL termination, and ingress routing
-6. **Configuration Management** - Automated node configuration (Ansible optional)
+The project covers the full DevOps lifecycle: Infrastructure as Code, container orchestration, private networking, DNS management, SSL/TLS automation, persistent storage, and zero-downtime deployments.
 
 ---
 
-## **SYSTEM REQUIREMENTS**
+## Tech Stack
 
-Your final infrastructure must satisfy the following architectural requirements:
+### Infrastructure
+- **Terraform** — Infrastructure as Code (VPC, subnets, NAT Gateways, Route53, S3, DynamoDB, IAM)
+- **AWS** — Cloud provider (us-east-1 region)
+- **kOps** — Kubernetes cluster lifecycle management
+- **S3** — Terraform remote state and kOps state store
+- **DynamoDB** — Terraform state locking
+- **ECR** — Private container image registry
 
-### **1. High Availability Architecture**
-- **Kubernetes Control Plane**: Multi-master configuration (minimum 3 nodes) distributed across 3 Availability Zones
-- **Worker Nodes**: Minimum 3 nodes distributed across 3 AZs with auto-scaling capability
-- **Topology**: Private subnet architecture (nodes must not have public IPs)
-- **etcd**: Distributed quorum setup with automated backups to S3
-- **Failover**: Demonstrate that the cluster survives the loss of one master and one worker node simultaneously
+### Kubernetes
+- **kOps** — Cluster provisioning and management
+- **Calico** — Container Network Interface (CNI)
+- **NGINX Ingress Controller** — Traffic routing and load balancing
+- **cert-manager** — Automated SSL certificate management
+- **Let's Encrypt** — Free SSL certificates
 
-### **2. Infrastructure as Code (Mandatory)**
-- **Terraform**: All AWS resources (VPC, IAM, DNS, S3) must be defined in Terraform
-- **State Management**: Remote state storage in S3 with state locking (DynamoDB)
-- **Modularity**: Reusable Terraform modules for networking, IAM, and DNS
-- **Immutability**: No manual console changes; all infrastructure changes via Terraform
-- **Version Control**: All code in Git with meaningful commit history
+### Application
+- **Frontend** — React, TypeScript, Vite, Tailwind CSS, served by Nginx
+- **Backend** — Python Flask, SQLAlchemy, JWT authentication, Gunicorn
+- **Database** — PostgreSQL 16 with EBS persistent storage
 
-### **3. Domain & SSL Requirements**
-- **Custom Domain**: Use your own registered domain (any registrar)
-- **DNS Architecture**: Delegate DNS management to AWS Route53 (NS record delegation)
-- **SSL/TLS**: Valid HTTPS certificates (Let's Encrypt or ACM) with auto-renewal
-- **Ingress**: Path-based routing (`/` → Frontend, `/api` → Backend) with HTTP→HTTPS redirect
-- **Endpoints**:
-  - `https://taskapp.yourdomain.com` (Frontend)
-  - `https://api.yourdomain.com` (Backend API)
-
-### **4. Application Deployment**
-- **Container Orchestration**: All components (Frontend, Backend, Database) running on Kubernetes
-- **Storage**: Persistent volumes for database with retain policy (EBS-backed)
-- **Configuration**: ConfigMaps for non-sensitive config, Secrets for sensitive data (encrypted at rest or Sealed Secrets)
-- **Resource Management**: Explicit resource requests/limits (Backend: 526Mi memory as specified)
-- **Health Checks**: Liveness and readiness probes on all application containers
-- **Zero-Downtime**: Rolling update strategy with zero unavailable replicas during deployment
-
-### **5. Security Standards**
-- **Network Security**: 
-  - Private subnet topology (masters and nodes in private subnets)
-  - NAT Gateways for outbound internet (no IGW attachment on private subnets)
-  - Security groups with least-privilege access (specific ports, not 0.0.0.0/0 where avoidable)
-- **IAM**: 
-  - No root account usage
-  - Separate IAM roles for cluster creation vs. cluster operations
-  - Instance profiles for EC2 instances (no hardcoded credentials)
-- **Secrets Management**: 
-  - Database credentials never committed to Git in plain text
-  - Either Sealed Secrets, AWS Secrets Manager integration, or SOPS
-- **Pod Security**: Non-root container execution where possible
-
-### **6. Configuration Management (Optional but Recommended)**
-If using Ansible:
-- Node hardening (OS updates, security patches)
-- Log rotation configuration
-- Time synchronization (chrony)
-- Docker daemon optimization
+### DNS & SSL
+- **Route53** — DNS hosted zone
+- **GoDaddy** — Domain registrar (NS delegated to Route53)
+- **Let's Encrypt** — Valid SSL certificates with auto-renewal
 
 ---
 
-## **ARCHITECTURE CONSTRAINTS**
-
-You must design a system that meets these constraints:
+## Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  NETWORK ARCHITECTURE                                        │
-│  • VPC CIDR: Your choice (must justify sizing)              │
-│  • Subnets: Minimum 6 subnets (3 public, 3 private)         │
-│  • AZ Coverage: 3 Availability Zones minimum                │
-│  • NAT: Redundant NAT Gateways (not single point of failure)│
-│  • DNS: Route53 Hosted Zone with delegation from registrar  │
-└─────────────────────────────────────────────────────────────┘
+Internet
+    │
+    ▼
+Route53 (novaracloud.online)
+    │
+    ▼
+Classic ELB (NGINX Ingress Load Balancer)
+    │
+    ▼
+NGINX Ingress Controller
+    ├── taskapp.novaracloud.online ──► Frontend Pods (React/Nginx) x2
+    └── api.novaracloud.online    ──► Backend Pods (Flask) x2
+                                              │
+                                              ▼
+                                       PostgreSQL Pod x1
+                                              │
+                                              ▼
+                                       EBS Persistent Volume
+```
 
-┌─────────────────────────────────────────────────────────────┐
-│  KUBERNETES SPECIFICATIONS                                   │
-│  • Version: 1.28.x or later (stable)                        │
-│  • CNI: Calico, Cilium, or Weave (must support NetworkPolicy)│
-│  • Storage: AWS EBS CSI driver with gp3 or gp2 volumes      │
-│  • Ingress: NGINX or AWS ALB (must support SSL termination) │
-│  • Backup: Automated etcd snapshots to S3 (minimum daily)   │
-└─────────────────────────────────────────────────────────────┘
+### AWS Network Architecture
+- **VPC CIDR:** 10.0.0.0/16
+- **Public Subnets:** 10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24 (us-east-1a/b/c)
+- **Private Subnets:** 10.0.11.0/24, 10.0.12.0/24, 10.0.13.0/24 (us-east-1a/b/c)
+- **NAT Gateways:** 3 (one per AZ for high availability)
+- **Internet Gateway:** 1
 
-┌─────────────────────────────────────────────────────────────┐
-│  APPLICATION REQUIREMENTS                                    │
-│  • Frontend: 2+ replicas, accessible via HTTPS              │
-│  • Backend: 2+ replicas, 526Mi memory request/limit         │
-│  • Database: Persistent storage (EBS) with backup strategy  │
-│  • SSL: Valid certificate (not self-signed)                 │
-│  • Domain: Your actual registered domain                    │
-└─────────────────────────────────────────────────────────────┘
+### Kubernetes Cluster
+- **Cluster:** k8s.novaracloud.online
+- **Topology:** Private (all nodes in private subnets, no public IPs)
+- **Control Plane:** 1x t3.small in us-east-1a
+- **Worker Nodes:** 2x t3.small in us-east-1a
+- **Kubernetes Version:** v1.32.0
+
+---
+
+## Repository Structure
+
+```
+devops-capstone-aws-infrastructure/
+├── terraform/                    # AWS Infrastructure (IaC)
+│   ├── modules/                  # Reusable Terraform modules
+│   │   ├── vpc/                  # VPC, subnets, NAT gateways
+│   │   ├── iam/                  # IAM roles and profiles
+│   │   └── dns/                  # Route53 hosted zone
+│   ├── vpc.tf                    # Deployed VPC infrastructure
+│   ├── iam.tf                    # Deployed IAM resources
+│   ├── route53.tf                # Deployed DNS configuration
+│   ├── backend.tf                # S3 state bucket
+│   ├── state-backend.tf          # Remote state configuration
+│   ├── kops-state-store.tf       # kOps S3 bucket
+│   ├── provider.tf               # AWS provider
+│   └── outputs.tf                # Output values
+├── k8s/                          # Kubernetes Manifests
+│   ├── namespace.yaml
+│   ├── cluster-issuer.yaml       # Let's Encrypt ClusterIssuer
+│   ├── ingress.yaml              # NGINX Ingress rules
+│   ├── secrets/
+│   │   ├── postgres-secret.yaml
+│   │   └── backend-secret.yaml
+│   ├── postgres/
+│   │   ├── postgres-pvc.yaml
+│   │   ├── postgres-deployment.yaml
+│   │   └── postgres-service.yaml
+│   ├── backend/
+│   │   ├── backend-deployment.yaml
+│   │   └── backend-service.yaml
+│   └── frontend/
+│       ├── frontend-deployment.yaml
+│       └── frontend-service.yaml
+├── taskapp_backend/              # Flask REST API
+├── taskapp_frontend/             # React TypeScript Frontend
+├── docs/                         # Documentation
+│   ├── architecture.md           # System architecture & design decisions
+│   ├── runbook.md                # Operational procedures
+│   └── cost-analysis.md         # Monthly cost estimation
+└── scripts/
+    └── destroy.sh                # Infrastructure cleanup script
 ```
 
 ---
 
-## **DELIVERABLES**
+## Application Stack
 
-### **1. Infrastructure Code Repository**
-Must include:
-- `terraform/` - All AWS infrastructure (VPC, IAM, DNS, S3)
-  - Modular structure (modules for vpc, iam, dns)
-  - Remote backend configuration
-  - Variable definitions with validation
-  - Output definitions
-- `kops/` - Cluster specification (YAML or CLI-generated configs)
-  - Cluster definition
-  - Instance group configurations
-  - etcd backup configuration
-- `ansible/` - (Optional) Playbooks for node configuration
-- `scripts/` - Automation scripts for validation and deployment
-
-### **2. Application Manifests**
-- `k8s/` - Kubernetes manifests organized by environment
-  - Base manifests (reusable)
-  - Production overlay (AWS-specific patches)
-  - Kustomize structure or Helm charts
-  - Sealed Secrets or encrypted secret manifests
-
-### **3. Documentation**
-- `docs/architecture.md` - System architecture diagram and design decisions
-  - CIDR allocation rationale
-  - High availability strategy explanation
-  - Security model description
-- `docs/runbook.md` - Operational procedures
-  - How to deploy the application
-  - How to scale the cluster
-  - How to rotate secrets
-  - Troubleshooting common failures
-- `docs/cost-analysis.md` - Monthly cost estimation with AWS calculator screenshots
-- `README.md` - Project overview and quickstart guide
-
-### **4. Demonstration**
-- **Live URL**: Working HTTPS application at your domain
-- **10-Minute Presentation** covering:
-  - Architecture overview
-  - Security features implemented
-  - High availability demonstration (live failover)
-  - Lessons learned and challenges overcome
-
-### **5. Validation Evidence**
-Provide output logs or screenshots proving:
-- `kops validate cluster` succeeds
-- `terraform plan` shows no drift (infrastructure matches code)
-- All pods running across multiple AZs
-- SSL certificate valid and auto-renewing
-- Database persists data through pod deletion
+| Component | Technology | Replicas | Memory Limit |
+|-----------|-----------|----------|-------------|
+| Frontend | React + Nginx | 2 | 128Mi |
+| Backend | Flask + Gunicorn | 2 | 526Mi |
+| Database | PostgreSQL 16 | 1 | 256Mi |
 
 ---
 
-## **EVALUATION RUBRIC**
+## Key Features Implemented
 
-| Category | Weight | Success Criteria |
-|----------|--------|------------------|
-| **Infrastructure Design** | 30% | • Terraform modular and reusable<br>• Remote state with locking<br>• 3-AZ HA architecture implemented<br>• Private topology (no public node IPs)<br>• etcd backups configured |
-| **Kubernetes Operations** | 25% | • Multi-master cluster validates<br>• Cluster autoscaler functional<br>• Proper node labeling and taints<br>• etcd quorum survives single node loss |
-| **Application Delivery** | 25% | • Live HTTPS endpoints on student domain<br>• Zero-downtime deployment capability<br>• Persistent storage working<br>• Secrets management implemented<br>• Resource limits enforced |
-| **Security Posture** | 15% | • IAM least privilege demonstrated<br>• No secrets in Git (encrypted or external)<br>• Network segmentation (private subnets)<br>• Security groups restrictive |
-| **Documentation & Communication** | 5% | • Architecture decisions explained<br>• Runbook enables reproduction<br> • Clear presentation of solution |
-
-### **Bonus Opportunities (Up to 20% extra)**
-- **GitOps Implementation** (+10%): Use ArgoCD or Flux for automated deployments
-- **Advanced Database** (+5%): Migrate to AWS RDS instead of containerized Postgres
-- **Cost Optimization** (+5%): Implement spot instances for 50%+ of workload with proper handling
-- **IaC Excellence** (+5%): Full CI/CD pipeline for infrastructure testing (tfsec, tflint, plan validation)
+- **Infrastructure as Code** — All AWS resources managed via Terraform
+- **Remote State** — S3 backend with DynamoDB state locking
+- **Reusable Modules** — Terraform modules for VPC, IAM, and DNS
+- **Private Topology** — All nodes in private subnets with no public IPs
+- **High Availability** — NAT Gateways in all 3 AZs
+- **HTTPS** — Valid SSL certificates via Let's Encrypt and cert-manager
+- **Zero-Downtime Deployments** — Rolling update strategy
+- **Persistent Storage** — EBS-backed PersistentVolume for PostgreSQL
+- **Resource Limits** — CPU and memory limits on all containers
+- **Health Checks** — Liveness and readiness probes on all containers
+- **Private Container Registry** — ECR for Docker images
 
 ---
 
-## **CONSTRAINTS & BEST PRACTICES**
+## Constraints & Workarounds
 
-### **Mandatory Practices**
-1. **Git Hygiene**: No Terraform state files in Git, meaningful commit messages, feature branches
-2. **Security**: No hardcoded AWS credentials in code, no root account usage, MFA on IAM users
-3. **Cost Awareness**: Set AWS budget alerts ($50 recommended limit), provide cleanup script
-4. **Domain**: Must use real domain (not nip.io or xip.io), valid SSL certificate required
-5. **Backup**: Database backup strategy documented and tested (even if just S3 snapshots)
-
-### **Prohibited Practices** (Automatic deduction)
-- Single-master Kubernetes clusters
-- Public subnet placement for worker nodes
-- Hardcoded passwords in Git repositories
-- Manual AWS Console changes not reflected in Terraform
-- Use of `latest` tag in container images
-- Missing resource limits on containers
-
-### **Recommended Architecture Patterns**
-- **Terraform Workspaces**: Separate states for different environments
-- **Kops State Store**: Dedicated S3 bucket for Kops state (separate from Terraform)
-- **Secret Encryption**: Sealed Secrets (Bitnami) or External Secrets Operator
-- **Ingress Pattern**: Single ingress controller with host-based routing
-- **Storage**: EBS gp3 volumes with encryption enabled
+| Constraint | Workaround |
+|------------|-----------|
+| NLB creation blocked on AWS account | Used Classic ELB instead |
+| 8 vCPU account limit | Used t3.small (2 vCPUs) instead of t3.medium |
+| Single control plane (vCPU limit) | Documented HA design intent with 3 instance groups |
+| AWS Support case pending 21+ days | Applied account workarounds throughout |
 
 ---
 
-## **RESOURCES & HINTS**
+## Quick Start
 
-You are expected to research and select the appropriate tools. Here are some resources you may find useful:
-
-**Infrastructure**
-- Terraform AWS Provider documentation
-- Kops official documentation (GitHub/kubernetes/kops)
-- AWS Well-Architected Framework (Reliability Pillar)
-
-**Kubernetes**
-- Kubernetes The Hard Way (Kelsey Hightower) - for understanding components
-- AWS Load Balancer Controller or NGINX Ingress Controller docs
-- cert-manager documentation for SSL automation
-
-**Security**
-- AWS IAM Best Practices
-- Kubernetes Security Best Practices (CIS Benchmarks)
-- Sealed Secrets or External Secrets Operator documentation
-
-**Domain Management**
-- Your domain registrar's documentation for NS record delegation
-- Route53 DNS delegation guides
+See [Runbook](docs/runbook.md) for full step-by-step deployment instructions.
 
 ---
 
-## **SUBMISSION CHECKLIST**
+## Documentation
 
-Before final submission, ensure:
-
-- [ ] `terraform plan` executes without errors and shows expected resources
-- [ ] `kops validate cluster` reports "Cluster is ready"
-- [ ] `kubectl get nodes` shows 3+ masters and 3+ workers, all Ready
-- [ ] Application accessible via HTTPS at your domain without certificate warnings
-- [ ] Database data persists after deleting and recreating the database pod
-- [ ] All sensitive values encrypted or externalized (no plaintext passwords in repo)
-- [ ] Cost estimate provided in documentation
-- [ ] Cleanup script provided (`destroy.sh` or documented `terraform destroy` procedure)
-- [ ] Repository is well-organized and documented
-
-**Submission**: Git repository URL + Live domain URL + Demo video.
-
-**Submission link**: https://forms.gle/8WsQDXWqDhuYPFxk9
+- [Architecture](docs/architecture.md) — System design, network topology, design decisions
+- [Runbook](docs/runbook.md) — Deployment, scaling, troubleshooting procedures
+- [Cost Analysis](docs/cost-analysis.md) — Monthly cost breakdown and optimization strategies
 
 ---
 
-**Remember**: The goal is not just to make it work, but to make it production-ready, secure, and maintainable. You are building the foundation that a real company would use to serve real customers.
+## Cleanup
 
-**Good luck!**
+To destroy all infrastructure and avoid ongoing AWS charges:
 
+```bash
+./scripts/destroy.sh
+```
+
+---
+
+## Validation Evidence
+
+```bash
+# Cluster validation
+kops validate cluster --name k8s.novaracloud.online \
+  --state s3://novara-capstone-kops-state-chianthony66
+
+# Node status
+kubectl get nodes
+
+# Pod status
+kubectl get pods -n taskapp
+
+# API health check
+curl https://api.novaracloud.online/api/health
+```
+
+---
+
+*Capstone Project — TS Academy DevOps Engineering Program 2026*
+*Author: Anthony Chidi*
