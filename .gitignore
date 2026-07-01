@@ -9,3 +9,9 @@
 
 # OS files
 .DS_Store
+*.zip
+*.deb
+*.log
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
