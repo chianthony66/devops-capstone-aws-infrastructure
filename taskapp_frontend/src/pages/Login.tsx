@@ -105,7 +105,7 @@ export function Login() {
               <div className="space-y-3">
                 <p className="text-sm text-gray-400">Developed by</p>
                 <p className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  Oluwatobiloba
+                  Anthony Chidi
                 </p>
                 <p className="text-gray-300 font-medium">DevOps Engineer</p>
                 <div className="h-px bg-gradient-to-r from-transparent via-gray-600 to-transparent my-3"></div>
@@ -291,7 +291,7 @@ export function Login() {
                 </div>
                 <div className="text-center md:text-right">
                   <p className="text-xs text-gray-500">
-                    © 2026 TeamFlow • DevOps Engineering Program • Created by Oluwatobiloba (DevOps Engineer)
+                    © 2026 TeamFlow • DevOps Engineering Program • Created by Anthony Chidi (DevOps Engineer)
                   </p>
                 </div>
               </div>
