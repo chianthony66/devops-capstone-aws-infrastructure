@@ -218,5 +218,31 @@ curl https://api.novaracloud.online/api/health
 
 ---
 
+## Live Application Evidence
+
+### Screenshots
+
+**Login Page with Valid SSL Certificate**
+![SSL Certificate](screenshots/ssl-certificate.png)
+
+**Dashboard - Kanban Board**
+![Dashboard](screenshots/dashboard.png)
+
+**Creating a Task**
+![Create Task](screenshots/create-task.png)
+
+**Task Created Successfully**
+![Task Created](screenshots/task-created.png)
+
+**API Health Check - Database Connected**
+![API Health](screenshots/api-health.png)
+
+**GoDaddy DNS Delegated to Route53**
+![DNS Delegation](screenshots/godaddy-nameservers.png)
+
+### Demo Video
+[Watch Full Demo Video](https://drive.google.com/file/d/12MI9lUjacaVBUzAhi_OjcsEBf3KEuLYY/view?usp=sharing)
+
+---
 *Capstone Project — TS Academy DevOps Engineering Program 2026*
 *Author: Anthony Chidi*
