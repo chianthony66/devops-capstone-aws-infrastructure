@@ -1,248 +1,737 @@
-# DevOps Capstone Project — Cloud-Native TaskApp Deployment on AWS
+Cloud-Native TaskApp Deployment on AWS
 
-**Author:** Anthony Chidi
-**Program:** TS Academy DevOps Engineering 2026
-**GitHub:** https://github.com/chianthony66/devops-capstone-aws-infrastructure
+Author: Anthony Chidi
+Program: TS Academy DevOps Engineering 2026
+GitHub: https://github.com/chianthony66
 
----
+Project Summary
 
-## Live Application
+This project demonstrates the design, provisioning, and deployment of a production-grade cloud-native infrastructure on AWS. The application is a full-stack Task Management system consisting of a React frontend, Flask backend, and PostgreSQL database, deployed on a Kubernetes cluster managed by kOps, with Terraform handling AWS infrastructure provisioning.
 
-| Endpoint | URL |
-|----------|-----|
-| Frontend | https://taskapp.novaracloud.online |
-| Backend API | https://api.novaracloud.online |
-| API Health | https://api.novaracloud.online/api/health |
+The project covers the DevOps lifecycle, including Infrastructure as Code, containerization, Kubernetes orchestration, private networking, DNS management, SSL/TLS automation, persistent storage, health monitoring, resource management, and rolling deployments.
 
----
+Project Objectives
 
-## Project Summary
+The main objectives of the project were to:
 
-This capstone project demonstrates the design, provisioning, and deployment of a production-grade cloud-native infrastructure on AWS. The application is a full-stack Task Management system (React frontend, Flask backend, PostgreSQL database) deployed on a Kubernetes cluster managed by kOps, with Terraform handling all AWS infrastructure provisioning.
+Provision AWS infrastructure using Terraform
 
-The project covers the full DevOps lifecycle: Infrastructure as Code, container orchestration, private networking, DNS management, SSL/TLS automation, persistent storage, and zero-downtime deployments.
+Configure public and private subnet architecture
 
----
+Configure NAT Gateways for private subnet internet access
 
-## Tech Stack
+Manage Terraform state remotely
 
-### Infrastructure
-- **Terraform** — Infrastructure as Code (VPC, subnets, NAT Gateways, Route53, S3, DynamoDB, IAM)
-- **AWS** — Cloud provider (us-east-1 region)
-- **kOps** — Kubernetes cluster lifecycle management
-- **S3** — Terraform remote state and kOps state store
-- **DynamoDB** — Terraform state locking
-- **ECR** — Private container image registry
+Build a Kubernetes cluster using kOps
 
-### Kubernetes
-- **kOps** — Cluster provisioning and management
-- **Calico** — Container Network Interface (CNI)
-- **NGINX Ingress Controller** — Traffic routing and load balancing
-- **cert-manager** — Automated SSL certificate management
-- **Let's Encrypt** — Free SSL certificates
+Containerize the application with Docker
 
-### Application
-- **Frontend** — React, TypeScript, Vite, Tailwind CSS, served by Nginx
-- **Backend** — Python Flask, SQLAlchemy, JWT authentication, Gunicorn
-- **Database** — PostgreSQL 16 with EBS persistent storage
+Store container images in Amazon ECR
 
-### DNS & SSL
-- **Route53** — DNS hosted zone
-- **GoDaddy** — Domain registrar (NS delegated to Route53)
-- **Let's Encrypt** — Valid SSL certificates with auto-renewal
+Deploy the frontend, backend, and PostgreSQL workloads to Kubernetes
 
----
+Configure Kubernetes Services and NGINX Ingress
 
-## Architecture Overview
+Configure DNS using Route53
 
-```
-Internet
-    │
-    ▼
-Route53 (novaracloud.online)
-    │
-    ▼
-Classic ELB (NGINX Ingress Load Balancer)
-    │
-    ▼
-NGINX Ingress Controller
-    ├── taskapp.novaracloud.online ──► Frontend Pods (React/Nginx) x2
-    └── api.novaracloud.online    ──► Backend Pods (Flask) x2
-                                              │
-                                              ▼
-                                       PostgreSQL Pod x1
-                                              │
-                                              ▼
-                                       EBS Persistent Volume
-```
+Configure HTTPS using cert-manager and Let's Encrypt
 
-### AWS Network Architecture
-- **VPC CIDR:** 10.0.0.0/16
-- **Public Subnets:** 10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24 (us-east-1a/b/c)
-- **Private Subnets:** 10.0.11.0/24, 10.0.12.0/24, 10.0.13.0/24 (us-east-1a/b/c)
-- **NAT Gateways:** 3 (one per AZ for high availability)
-- **Internet Gateway:** 1
+Configure persistent storage for PostgreSQL
 
-### Kubernetes Cluster
-- **Cluster:** k8s.novaracloud.online
-- **Topology:** Private (all nodes in private subnets, no public IPs)
-- **Control Plane:** 1x t3.small in us-east-1a
-- **Worker Nodes:** 2x t3.small in us-east-1a
-- **Kubernetes Version:** v1.32.0
+Implement Kubernetes health probes
 
----
+Configure resource limits
 
-## Repository Structure
+Configure rolling updates and application replicas
 
-```
+Validate the deployment and troubleshoot infrastructure and application issues
+
+Architecture Overview
+
+The project uses AWS infrastructure as the foundation, with Kubernetes managing the application workloads.
+
+                              Internet
+                                  |
+                                  v
+                           Route53 / DNS
+                                  |
+                                  v
+                         AWS Load Balancer
+                                  |
+                                  v
+                           NGINX Ingress
+                            /          \
+                           /            \
+                          v              v
+                  Frontend Service   Backend Service
+                       |   |             |   |
+                       v   v             v   v
+                  Frontend Pods      Backend Pods
+                                          |
+                                          v
+                                  PostgreSQL Service
+                                          |
+                                          v
+                                  PostgreSQL Pod
+                                          |
+                                          v
+                                  Persistent Storage
+
+The infrastructure layer is managed with Terraform, the Kubernetes cluster is managed with kOps, and the application workloads are deployed using Kubernetes manifests.
+
+Project Structure
+
 devops-capstone-aws-infrastructure/
+├── docker-compose.yml            # Local application stack
 ├── terraform/                    # AWS Infrastructure (IaC)
 │   ├── modules/                  # Reusable Terraform modules
-│   │   ├── vpc/                  # VPC, subnets, NAT gateways
+│   │   ├── dns/                  # Route53 and DNS resources
 │   │   ├── iam/                  # IAM roles and profiles
-│   │   └── dns/                  # Route53 hosted zone
-│   ├── vpc.tf                    # Deployed VPC infrastructure
-│   ├── iam.tf                    # Deployed IAM resources
-│   ├── route53.tf                # Deployed DNS configuration
-│   ├── backend.tf                # S3 state bucket
-│   ├── state-backend.tf          # Remote state configuration
-│   ├── kops-state-store.tf       # kOps S3 bucket
+│   │   ├── kops/                 # kOps-related resources
+│   │   └── vpc/                  # VPC, subnets, NAT gateways
+│   ├── backend.tf                # Terraform backend configuration
+│   ├── iam.tf                    # IAM resources
+│   ├── kops-route53.tf           # kOps Route53 configuration
+│   ├── kops-state-store.tf       # kOps S3 state store
+│   ├── outputs.tf                # Terraform outputs
 │   ├── provider.tf               # AWS provider
-│   └── outputs.tf                # Output values
+│   ├── route53.tf                # DNS configuration
+│   ├── security-groups.tf        # AWS security groups
+│   ├── state-backend.tf          # Remote Terraform state
+│   ├── versions.tf               # Terraform and provider versions
+│   └── vpc.tf                    # VPC infrastructure
 ├── k8s/                          # Kubernetes Manifests
-│   ├── namespace.yaml
-│   ├── cluster-issuer.yaml       # Let's Encrypt ClusterIssuer
-│   ├── ingress.yaml              # NGINX Ingress rules
-│   ├── secrets/
-│   │   ├── postgres-secret.yaml
-│   │   └── backend-secret.yaml
-│   ├── postgres/
-│   │   ├── postgres-pvc.yaml
-│   │   ├── postgres-deployment.yaml
-│   │   └── postgres-service.yaml
 │   ├── backend/
 │   │   ├── backend-deployment.yaml
 │   │   └── backend-service.yaml
-│   └── frontend/
-│       ├── frontend-deployment.yaml
-│       └── frontend-service.yaml
+│   ├── frontend/
+│   │   ├── frontend-deployment.yaml
+│   │   └── frontend-service.yaml
+│   ├── postgres/
+│   │   ├── postgres-deployment.yaml
+│   │   ├── postgres-pvc.yaml
+│   │   └── postgres-service.yaml
+│   ├── secrets/
+│   │   ├── backend-secret.yaml
+│   │   └── postgres-secret.yaml
+│   ├── cluster-issuer.yaml        # Let's Encrypt ClusterIssuer
+│   ├── ingress.yaml               # NGINX Ingress rules
+│   └── namespace.yaml             # TaskApp namespace
 ├── taskapp_backend/              # Flask REST API
 ├── taskapp_frontend/             # React TypeScript Frontend
-├── docs/                         # Documentation
-│   ├── architecture.md           # System architecture & design decisions
+├── docs/                          # Project Documentation
+│   ├── architecture.md           # System architecture and design
 │   ├── runbook.md                # Operational procedures
-│   └── cost-analysis.md         # Monthly cost estimation
-└── scripts/
-    └── destroy.sh                # Infrastructure cleanup script
-```
+│   └── cost-analysis.md          # AWS cost analysis
+├── screenshots/                  # Project validation screenshots
+├── scripts/
+│   └── destroy.sh                # Infrastructure cleanup script
+└── README.md                     # Project documentation
 
----
+The repository is organized into infrastructure, Kubernetes manifests, application source code, documentation, scripts, and project evidence.
 
-## Application Stack
+AWS Infrastructure
 
-| Component | Technology | Replicas | Memory Limit |
-|-----------|-----------|----------|-------------|
-| Frontend | React + Nginx | 2 | 128Mi |
-| Backend | Flask + Gunicorn | 2 | 526Mi |
-| Database | PostgreSQL 16 | 1 | 256Mi |
+The AWS infrastructure was provisioned using Terraform.
 
----
+VPC
 
-## Key Features Implemented
+A dedicated VPC was configured with:
 
-- **Infrastructure as Code** — All AWS resources managed via Terraform
-- **Remote State** — S3 backend with DynamoDB state locking
-- **Reusable Modules** — Terraform modules for VPC, IAM, and DNS
-- **Private Topology** — All nodes in private subnets with no public IPs
-- **High Availability** — NAT Gateways in all 3 AZs
-- **HTTPS** — Valid SSL certificates via Let's Encrypt and cert-manager
-- **Zero-Downtime Deployments** — Rolling update strategy
-- **Persistent Storage** — EBS-backed PersistentVolume for PostgreSQL
-- **Resource Limits** — CPU and memory limits on all containers
-- **Health Checks** — Liveness and readiness probes on all containers
-- **Private Container Registry** — ECR for Docker images
+CIDR: 10.0.0.0/16
 
----
+The network contains three public subnets and three private subnets.
 
-## Constraints & Workarounds
+Public Subnets
 
-| Constraint | Workaround |
-|------------|-----------|
-| NLB creation blocked on AWS account | Used Classic ELB instead |
-| 8 vCPU account limit | Used t3.small (2 vCPUs) instead of t3.medium |
-| Single control plane (vCPU limit) | Documented HA design intent with 3 instance groups |
-| AWS Support case pending 21+ days | Applied account workarounds throughout |
+10.0.1.0/24
+10.0.2.0/24
+10.0.3.0/24
 
----
+Private Subnets
 
-## Quick Start
+10.0.11.0/24
+10.0.12.0/24
+10.0.13.0/24
 
-See [Runbook](docs/runbook.md) for full step-by-step deployment instructions.
+Network Components
 
----
+The infrastructure includes:
 
-## Documentation
+VPC
 
-- [Architecture](docs/architecture.md) — System design, network topology, design decisions
-- [Runbook](docs/runbook.md) — Deployment, scaling, troubleshooting procedures
-- [Cost Analysis](docs/cost-analysis.md) — Monthly cost breakdown and optimization strategies
+Internet Gateway
 
----
+Public route tables
 
-## Cleanup
+Private route tables
 
-To destroy all infrastructure and avoid ongoing AWS charges:
+NAT Gateways
 
-```bash
-./scripts/destroy.sh
-```
+Elastic IPs
 
----
+Security groups
 
-## Validation Evidence
+IAM roles and instance profiles
 
-```bash
-# Cluster validation
-kops validate cluster --name k8s.novaracloud.online \
+Route53 DNS resources
+
+Amazon S3 for Terraform state
+
+DynamoDB for state locking
+
+The public and private subnet separation provides a network boundary between internet-facing infrastructure and private workloads.
+
+Infrastructure as Code with Terraform
+
+Terraform was used to provision and manage the AWS infrastructure.
+
+The Terraform configuration is organized into reusable modules:
+
+terraform/modules/
+├── dns/
+├── iam/
+├── kops/
+└── vpc/
+
+Terraform manages infrastructure components including networking, IAM, Route53, kOps-related resources, and remote state resources.
+
+Remote Terraform State
+
+Terraform state was configured to use Amazon S3 for remote storage and DynamoDB for state locking.
+
+This provides a centralized location for Terraform state and helps prevent conflicting infrastructure changes.
+
+Docker Containerization
+
+The application was containerized before being deployed to Kubernetes.
+
+Separate Dockerfiles are provided for the frontend and backend:
+
+taskapp_frontend/Dockerfile
+taskapp_backend/Dockerfile
+
+Docker Compose was used to validate the application locally with:
+
+Frontend
+
+Backend
+
+PostgreSQL
+
+This provided an initial validation of the application and its dependencies before moving the workloads to Kubernetes.
+
+Docker Compose Validation
+
+During local validation, a port conflict was encountered and investigated before the Docker Compose stack was successfully started.
+
+
+
+The final validation confirmed that the frontend, backend, and PostgreSQL containers were running.
+
+Kubernetes Cluster
+
+The Kubernetes cluster was created and managed using kOps.
+
+Cluster name:
+
+k8s.novaracloud.online
+
+The cluster provides the platform for running the containerized application workloads on AWS.
+
+Kubernetes is responsible for:
+
+Workload scheduling
+
+Pod management
+
+Service discovery
+
+Application networking
+
+Health checks
+
+Rolling updates
+
+Persistent storage
+
+Ingress routing
+
+Kubernetes Application Deployment
+
+The Kubernetes manifests are separated by application component.
+
+k8s/
+├── backend/
+├── frontend/
+├── postgres/
+├── secrets/
+├── cluster-issuer.yaml
+├── ingress.yaml
+└── namespace.yaml
+
+This structure keeps the frontend, backend, database, networking, certificates, namespace, and configuration resources organized separately.
+
+Backend Deployment
+
+The Flask backend is deployed with Gunicorn and configured with multiple replicas.
+
+The backend deployment includes:
+
+Replica configuration
+
+RollingUpdate strategy
+
+Resource limits
+
+Liveness probe
+
+Readiness probe
+
+Container image from Amazon ECR
+
+
+
+The health probes allow Kubernetes to determine whether the backend is alive and ready to receive traffic.
+
+Frontend Deployment
+
+The React frontend is built as a production application and served using NGINX.
+
+The frontend is deployed as multiple replicas and exposed internally through a Kubernetes Service.
+
+NGINX Ingress then routes incoming traffic to the appropriate frontend service.
+
+Application Deployment
+
+The deployed TaskApp is accessible through the custom domain.
+
+
+
+PostgreSQL and Persistent Storage
+
+PostgreSQL 16 is deployed inside the Kubernetes cluster.
+
+The database configuration includes:
+
+PostgreSQL Deployment
+
+PostgreSQL Service
+
+PersistentVolumeClaim
+
+Persistent storage
+
+The PersistentVolumeClaim provides storage for PostgreSQL data so that database data is not dependent only on the lifecycle of a PostgreSQL pod.
+
+Kubernetes Networking
+
+Kubernetes Services provide internal communication between the application components.
+
+The deployment contains services for:
+
+Frontend
+Backend
+PostgreSQL
+
+Service connectivity was tested from within the Kubernetes environment to verify that the application components could communicate correctly.
+
+
+
+NGINX Ingress
+
+NGINX Ingress is used to route incoming traffic based on hostname.
+
+The application uses:
+
+taskapp.novaracloud.online
+api.novaracloud.online
+
+Traffic is routed to the appropriate Kubernetes Service based on the requested hostname.
+
+This provides a single ingress layer for routing external requests to the frontend and backend services.
+
+DNS Configuration
+
+The custom domain:
+
+novaracloud.online
+
+was purchased through GoDaddy.
+
+The domain nameservers were configured to delegate DNS management to Amazon Route53.
+
+Route53 was then used to manage the DNS records required for the application.
+
+
+
+The resulting application endpoints are:
+
+https://taskapp.novaracloud.online
+https://api.novaracloud.online
+
+HTTPS with cert-manager and Let's Encrypt
+
+HTTPS was configured using:
+
+cert-manager
+
+Let's Encrypt
+
+Kubernetes ClusterIssuer
+
+NGINX Ingress
+
+cert-manager was used to obtain and manage the TLS certificate for the application.
+
+
+
+The application can therefore be accessed securely over HTTPS.
+
+Application Health Checks
+
+The backend exposes a health endpoint:
+
+/api/health
+
+The endpoint was used to verify that the backend was running and that it could communicate successfully with PostgreSQL.
+
+
+
+A successful health response confirmed the backend and database connection were functioning correctly.
+
+Resource Management and Health Probes
+
+Resource limits were configured for the Kubernetes workloads to provide controlled resource consumption.
+
+The backend deployment includes resource configuration together with:
+
+Liveness probes
+
+Readiness probes
+
+Multiple replicas
+
+Rolling update configuration
+
+These configurations allow Kubernetes to manage application availability and replace unhealthy or outdated pods in a controlled way.
+
+Rolling Updates
+
+The frontend and backend deployments use Kubernetes rolling update strategies.
+
+During an update, Kubernetes gradually replaces existing pods with new pods rather than removing all application instances at once.
+
+This provides a controlled deployment process and helps reduce application downtime during updates.
+
+Issues Encountered and Fixes
+
+One of the most important parts of this project was troubleshooting issues that appeared during deployment.
+
+Kubernetes API Health Check Issue
+
+During the Kubernetes cluster deployment, the AWS load balancer health check was configured to use an SSL health check on port 443.
+
+The Kubernetes API endpoint returned an authentication response to the unauthenticated health check request, causing the health check to fail.
+
+After investigating the behaviour, the health check was changed from:
+
+SSL : 443
+
+to:
+
+TCP : 443
+
+This allowed the load balancer to verify TCP connectivity to the Kubernetes API without requiring an authenticated HTTP response.
+
+The cluster could then be validated successfully.
+
+This was an important troubleshooting lesson from the project: a health-check failure does not always mean that the underlying service is unavailable. The health-check method itself must also match how the service responds.
+
+Docker Port Conflict
+
+During local Docker Compose testing, a port conflict prevented the application stack from starting correctly.
+
+The process using the port was investigated, the Docker Compose environment was stopped, and the stack was started again successfully.
+
+This was part of the local validation process before moving the application to Kubernetes.
+
+Application Stack
+
+Component
+
+Technology
+
+Deployment
+
+Frontend
+
+React, TypeScript, Vite, Tailwind CSS, NGINX
+
+Kubernetes
+
+Backend
+
+Flask, Python, Gunicorn
+
+Kubernetes
+
+Database
+
+PostgreSQL 16
+
+Kubernetes
+
+Container Registry
+
+Amazon ECR
+
+AWS
+
+Ingress
+
+NGINX Ingress
+
+Kubernetes
+
+DNS
+
+Route53
+
+AWS
+
+TLS
+
+cert-manager, Let's Encrypt
+
+Kubernetes
+
+Technology Stack
+
+Category
+
+Technologies
+
+Cloud
+
+AWS
+
+Infrastructure as Code
+
+Terraform
+
+Containerization
+
+Docker, Docker Compose
+
+Kubernetes
+
+Kubernetes, kOps
+
+Container Registry
+
+Amazon ECR
+
+Frontend
+
+React, TypeScript, Vite, Tailwind CSS
+
+Web Server
+
+NGINX
+
+Backend
+
+Flask, Python, Gunicorn
+
+Database
+
+PostgreSQL 16
+
+Ingress
+
+NGINX Ingress
+
+DNS
+
+Amazon Route53, GoDaddy
+
+TLS
+
+cert-manager, Let's Encrypt
+
+State Management
+
+Amazon S3, DynamoDB
+
+Storage
+
+Kubernetes PersistentVolumeClaim / AWS EBS
+
+Testing
+
+Pytest, API health checks
+
+Validation and Testing
+
+The deployment was validated at multiple layers.
+
+Kubernetes Cluster
+
+kops validate cluster \
+  --name k8s.novaracloud.online \
   --state s3://novara-capstone-kops-state-chianthony66
 
-# Node status
+Kubernetes Nodes
+
 kubectl get nodes
 
-# Pod status
+Application Pods
+
 kubectl get pods -n taskapp
 
-# API health check
+Services
+
+kubectl get services -n taskapp
+
+Ingress
+
+kubectl get ingress -n taskapp
+
+Backend Health
+
 curl https://api.novaracloud.online/api/health
-```
 
----
+These checks were used to validate cluster health, workload status, service availability, ingress configuration, and backend/database connectivity.
 
-## Live Application Evidence
+Live Application
 
-### Screenshots
+Endpoint
 
-**Login Page with Valid SSL Certificate**
-![SSL Certificate](screenshots/ssl-certificate.png)
+URL
 
-**Dashboard - Kanban Board**
-![Dashboard](screenshots/dashboard.png)
+Frontend
 
-**Creating a Task**
-![Create Task](screenshots/create-task.png)
+https://taskapp.novaracloud.online
 
-**Task Created Successfully**
-![Task Created](screenshots/task-created.png)
+Backend API
 
-**API Health Check - Database Connected**
-![API Health](screenshots/api-health.png)
+https://api.novaracloud.online
 
-**GoDaddy DNS Delegated to Route53**
-![DNS Delegation](screenshots/godaddy-nameservers.png)
+API Health
 
-### Demo Video
-[Watch Full Demo Video](https://drive.google.com/file/d/12MI9lUjacaVBUzAhi_OjcsEBf3KEuLYY/view?usp=sharing)
+https://api.novaracloud.online/api/health
 
----
-*Capstone Project — TS Academy DevOps Engineering Program 2026*
-*Author: Anthony Chidi*
+Demo Video
+
+Watch Full Demo Video
+
+Documentation
+
+Additional project documentation is available in the docs/ directory.
+
+Architecture
+
+docs/architecture.md
+
+Contains additional architecture documentation for the project.
+
+Runbook
+
+docs/runbook.md
+
+Contains operational and deployment procedures.
+
+Cost Analysis
+
+docs/cost-analysis.md
+
+Contains the project's AWS cost considerations.
+
+Cleanup
+
+A cleanup script is provided for removing the deployed infrastructure:
+
+./scripts/destroy.sh
+
+Before running the script, review the resources that will be affected and confirm that they are the intended resources.
+
+Key Achievements
+
+Through this project, I worked with:
+
+AWS infrastructure provisioning using Terraform
+
+Terraform remote state management
+
+VPC networking
+
+Public and private subnets
+
+NAT Gateways
+
+IAM configuration
+
+Docker containerization
+
+Docker Compose
+
+Amazon ECR
+
+Kubernetes cluster management using kOps
+
+Kubernetes Deployments and Services
+
+Kubernetes persistent storage
+
+NGINX Ingress
+
+Route53 DNS
+
+cert-manager and Let's Encrypt
+
+HTTPS
+
+Kubernetes health probes
+
+Resource limits
+
+Rolling updates
+
+Application validation
+
+Infrastructure troubleshooting
+
+Lessons Learned
+
+This project reinforced that DevOps is not only about knowing individual tools.
+
+The different components need to work together:
+
+Terraform
+    ↓
+AWS Infrastructure
+    ↓
+Docker Images
+    ↓
+kOps / Kubernetes
+    ↓
+Deployments & Services
+    ↓
+NGINX Ingress
+    ↓
+Route53
+    ↓
+HTTPS
+    ↓
+Application
+
+When a deployment fails, understanding how these layers interact makes it easier to investigate the problem and identify where the failure is occurring.
+
+The Kubernetes API health-check issue was a practical example of this. The cluster was investigated through the load balancer health-check behaviour until the configuration mismatch was identified and corrected.
+
+Author
+
+Anthony Chidi
+
+DevOps Engineer | Cloud Infrastructure | Kubernetes | Terraform
